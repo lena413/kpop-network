@@ -116,12 +116,13 @@ def split_track_descriptions(desc, tracks):
             bare = re.match(r"^(\d{1,2})\s+(.+)$", text)
             if bare and any(norm_title(bare.group(2)).startswith(t) for t in titles):
                 head = bare
+        # 같은 곡 제목이 다시 나오면(설명 뒤에 크레딧 블록이 반복되는 경우) 지우지 않고 이어 붙인다
         if head:
             current = ("no", int(head.group(1)))
-            sections[current] = []
+            sections.setdefault(current, [])
         elif text and norm_title(text) in titles:
             current = ("title", norm_title(text))
-            sections[current] = []
+            sections.setdefault(current, [])
         elif current is not None and text:
             sections[current].append(text)
     per_track = {k: "\n".join(v) for k, v in sections.items() if v}
