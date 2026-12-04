@@ -16,7 +16,7 @@
 
 [기본 장르 리스트]
 # Electronic Dance
-dance pop, house, deep house, uk garage, jersey club, drum & bass, breakbeat, edm, rave, electronic dance, french house, dubstep, hardstyle, melodic techno, techno, industrial, trance, tropical house
+dance pop, house, deep house, uk garage, jersey club, drum & bass, breakbeat, edm, rave, electronic dance, french house, dubstep, hardstyle, melodic techno, minimal techno, techno, industrial, trance, tropical house
 
 # Synth / Electropop
 synthpop, new wave, hyperpop, city pop, dream pop, lo-fi, electropop, future bass
@@ -31,7 +31,7 @@ dancehall, moombahton, reggaeton, brazilian funk, baile funk, afrobeats, latin p
 hip hop, trap, old-school hip hop, boom bap, rage, r&b, alternative r&b, alternative hip hop, soul, neo soul, urban r&b
 
 # Rock
-pop rock, hard rock, indie rock, alternative rock, emo rock, britpop, pop punk, punk rock, stadium rock, reggae rock, rock and roll, psychedelic rock, funk rock, rap rock
+pop rock, hard rock, indie rock, alternative rock, emo rock, britpop, pop punk, punk rock, stadium rock, reggae rock, rock and roll, psychedelic rock, funk rock, rap rock, dance punk
 
 # Soft Pop / Ballad
 ballad, indie pop, alternative pop, pop, waltz
