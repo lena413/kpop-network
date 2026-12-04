@@ -87,7 +87,8 @@ def parse_tracks(s):
 
 def split_track_descriptions(desc):
     """앨범 소개의 TRACK LIST 부분을 곡 번호별 설명으로 나눈다."""
-    m = re.search(r"\n\s*(TRACK\s*LIST|TRACKLIST|트랙\s*리스트)\s*\n", desc, re.I)
+    # 제목 앞뒤에 기호가 붙는 경우도 허용: <TRACK LIST>, [TRACK LIST], ◼ TRACK LIST, 【트랙리스트】 등
+    m = re.search(r"\n[^\w\n]*(TRACK\s*LIST|트랙\s*리스트)[^\w\n]*\n", desc, re.I)
     if not m:
         return desc, {}
     intro, rest = desc[:m.start()].strip(), desc[m.end():]
