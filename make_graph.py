@@ -167,6 +167,9 @@ GENRE_FAMILY = {
     # ── 신규 곡 반영 추가분 (6차: 투모로우바이투게더 PERFECT STORM) ──
     "dance punk": "rock",               # 록 + 댄스 비트 (Higher Love)
     "minimal techno": "electronic_dance",  # melodic techno와 같은 테크노 계열 (Touch the Sky)
+
+    # ── 신규 곡 반영 추가분 (7차: 엔하이픈 MANIFESTO : DAY 1) ──
+    "drill": "hip_hop_rb",              # 시카고 드릴, 트랩 계열 (Future Perfect)
 }
 
 FAMILY_WEIGHT = 1.5  # main(2)과 sub(1) 사이 — 같은 패밀리면 이 가중치로 교집합 기여
