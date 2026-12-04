@@ -29,7 +29,7 @@ jobs:
           python-version: "3.11"
 
       - name: Install dependencies
-        run: pip install pandas
+        run: pip install "pandas<4"   # pandas 4에서 make_graph.py의 fillna("")가 오류 날 수 있어 고정
 
       - name: Validate songs_tagged.csv
         run: python validate.py
