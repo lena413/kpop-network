@@ -88,7 +88,7 @@ def parse_tracks(s):
 def norm_title(s):
     """제목 비교용: 아포스트로피 종류, 공백, 대소문자, 뒤에 붙는 타이틀 표시를 무시한다."""
     s = s.replace("′", "'").replace("’", "'").replace("‘", "'")
-    s = re.sub(r"\s*[*(\[]?\s*(타이틀곡?|title(\s*track)?)\s*[)\]]?\s*$", "", s, flags=re.I)
+    s = re.sub(r"\s*[-*(\[]?\s*(타이틀곡?|title(\s*track)?)\s*[)\]]?\s*$", "", s, flags=re.I)
     return " ".join(s.split()).casefold()
 
 
@@ -100,10 +100,10 @@ def split_track_descriptions(desc, tracks):
       - 번호 없이 트랙 목록의 제목과 같은 줄: "FEVER" → ("title", norm_title)
     반환: (intro, {key: 설명}, raw) — raw 는 곡별로 나누지 못했을 때의 TRACK LIST 원문.
     """
-    # 제목 앞뒤에 기호가 붙는 경우도 허용: <TRACK LIST>, [TRACK LIST], ◼ TRACK LIST, 【트랙리스트】 등
-    m = re.search(r"\n[^\w\n]*(TRACK\s*LIST|트랙\s*리스트)[^\w\n]*\n", desc, re.I)
+    # TRACK LIST 가 줄 끝에 있으면 인정: <TRACK LIST>, ◼ TRACK LIST, "IVE EP <Looks Can Kill> TRACKLIST" 등
+    m = re.search(r"\n[^\n]*?(TRACK\s*LIST|트랙\s*리스트)[^\w\n]*\n", desc, re.I)
     if not m:
-        return desc, {}, ""
+        return split_inline(desc, tracks)
     intro, rest = desc[:m.start()].strip(), desc[m.end():]
     titles = {norm_title(t["title"]) for t in tracks if t["title"]}
     sections = {}
@@ -111,6 +111,11 @@ def split_track_descriptions(desc, tracks):
     for line in rest.split("\n"):
         text = line.strip()
         head = re.match(r"^(\d{1,2})\s*[.)]\s*(.+)$", text)
+        if not head:
+            # 마침표 없는 번호("01 Looks Can Kill *Title")는 뒤가 실제 트랙 제목으로 시작할 때만 인정
+            bare = re.match(r"^(\d{1,2})\s+(.+)$", text)
+            if bare and any(norm_title(bare.group(2)).startswith(t) for t in titles):
+                head = bare
         if head:
             current = ("no", int(head.group(1)))
             sections[current] = []
@@ -120,8 +125,49 @@ def split_track_descriptions(desc, tracks):
         elif current is not None and text:
             sections[current].append(text)
     per_track = {k: "\n".join(v) for k, v in sections.items() if v}
-    raw = "" if per_track else rest.strip()
-    return intro, per_track, raw
+    if not per_track:
+        return split_inline(desc, tracks)
+    return intro, per_track, ""
+
+
+def title_pattern(title):
+    """제목을 본문에서 찾기 위한 정규식: 아포스트로피 종류와 공백 차이를 허용한다."""
+    parts = []
+    for ch in title:
+        if ch in "'’‘′":
+            parts.append("['’‘′]")
+        elif ch.isspace():
+            parts.append(r"\s+")
+        else:
+            parts.append(re.escape(ch))
+    return "".join(parts)
+
+
+def split_inline(desc, tracks):
+    """줄바꿈 없이 한 문단으로 된 트랙 리스트용: '01. Off The Record ...' 처럼
+    '번호 + 실제 트랙 제목'이 나오는 위치를 찾아 그 사이를 곡별 설명으로 자른다."""
+    tl = re.search(r"(TRACK\s*LIST|트랙\s*리스트)", desc, re.I)
+    base = tl.end() if tl else 0
+    found = []
+    for t in tracks:
+        if not t["title"]:
+            continue
+        pat = r"(?<!\d)0?%d\s*[.)]?\s+%s" % (t["no"], title_pattern(t["title"]))
+        mm = re.search(pat, desc[base:], re.I)
+        if mm:
+            found.append((base + mm.start(), base + mm.end(), t["no"]))
+    if not found:
+        rest = desc[base:].strip() if tl else ""
+        return (desc[:tl.start()].strip() if tl else desc), {}, rest
+    found.sort()
+    per_track = {}
+    for i, (start, end, no) in enumerate(found):
+        stop = found[i + 1][0] if i + 1 < len(found) else len(desc)
+        text = re.sub(r"^\s*[-*]?\s*(타이틀곡?|title)\b", "", desc[end:stop], flags=re.I).strip()
+        if text:
+            per_track[("no", no)] = text
+    intro = desc[:tl.start() if tl else found[0][0]].strip()
+    return intro, per_track, ""
 
 
 def main():
