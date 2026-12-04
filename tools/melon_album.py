@@ -85,23 +85,43 @@ def parse_tracks(s):
     return tracks
 
 
-def split_track_descriptions(desc):
-    """앨범 소개의 TRACK LIST 부분을 곡 번호별 설명으로 나눈다."""
+def norm_title(s):
+    """제목 비교용: 아포스트로피 종류, 공백, 대소문자, 뒤에 붙는 타이틀 표시를 무시한다."""
+    s = s.replace("′", "'").replace("’", "'").replace("‘", "'")
+    s = re.sub(r"\s*[*(\[]?\s*(타이틀곡?|title(\s*track)?)\s*[)\]]?\s*$", "", s, flags=re.I)
+    return " ".join(s.split()).casefold()
+
+
+def split_track_descriptions(desc, tracks):
+    """앨범 소개의 TRACK LIST 부분을 곡별 설명으로 나눈다.
+
+    곡 제목 줄은 두 가지 모두 알아본다.
+      - 번호가 붙은 줄: "1. Angel Bite *타이틀곡"   → ("no", 1)
+      - 번호 없이 트랙 목록의 제목과 같은 줄: "FEVER" → ("title", norm_title)
+    반환: (intro, {key: 설명}, raw) — raw 는 곡별로 나누지 못했을 때의 TRACK LIST 원문.
+    """
     # 제목 앞뒤에 기호가 붙는 경우도 허용: <TRACK LIST>, [TRACK LIST], ◼ TRACK LIST, 【트랙리스트】 등
     m = re.search(r"\n[^\w\n]*(TRACK\s*LIST|트랙\s*리스트)[^\w\n]*\n", desc, re.I)
     if not m:
-        return desc, {}
+        return desc, {}, ""
     intro, rest = desc[:m.start()].strip(), desc[m.end():]
-    by_no = {}
+    titles = {norm_title(t["title"]) for t in tracks if t["title"]}
+    sections = {}
     current = None
     for line in rest.split("\n"):
-        head = re.match(r"^\s*(\d{1,2})\s*[.)]\s*(.+)$", line)
+        text = line.strip()
+        head = re.match(r"^(\d{1,2})\s*[.)]\s*(.+)$", text)
         if head:
-            current = int(head.group(1))
-            by_no[current] = {"heading": head.group(2).strip(), "lines": []}
-        elif current is not None and line.strip():
-            by_no[current]["lines"].append(line.strip())
-    return intro, {k: "\n".join(v["lines"]) for k, v in by_no.items()}
+            current = ("no", int(head.group(1)))
+            sections[current] = []
+        elif text and norm_title(text) in titles:
+            current = ("title", norm_title(text))
+            sections[current] = []
+        elif current is not None and text:
+            sections[current].append(text)
+    per_track = {k: "\n".join(v) for k, v in sections.items() if v}
+    raw = "" if per_track else rest.strip()
+    return intro, per_track, raw
 
 
 def main():
@@ -118,14 +138,15 @@ def main():
 
     desc_m = re.search(r'<div class="dtl_albuminfo" id="d_video_summary">(.*?)</div>\s*</div>', s, re.S)
     desc = to_text(desc_m.group(1)) if desc_m else ""
-    intro, per_track = split_track_descriptions(desc)
-
     tracks = parse_tracks(s)
+    intro, per_track, raw = split_track_descriptions(desc, tracks)
+
     multi_cd = len({t["cd"] for t in tracks}) > 1
     for t in tracks:
-        # 곡별 설명은 CD가 하나일 때만 번호로 매칭 (여러 CD면 번호가 겹칠 수 있음)
-        if not multi_cd:
-            t["description"] = per_track.get(t["no"], "")
+        # 제목으로 찾은 설명이 우선. 번호 매칭은 CD가 하나일 때만 (여러 CD면 번호가 겹칠 수 있음)
+        by_title = per_track.get(("title", norm_title(t["title"])), "")
+        by_no = per_track.get(("no", t["no"]), "") if not multi_cd else ""
+        t["description"] = by_title or by_no
 
     release = meta.get("발매일", "")
     out = {
@@ -138,11 +159,11 @@ def main():
         "melon_genres": meta.get("장르", ""),
         "has_track_descriptions": any(t["description"] for t in tracks),
         "album_intro": intro,
-        "track_list_raw": "",
+        "track_list_raw": raw,
         "tracks": tracks,
     }
-    if multi_cd and per_track:
-        # 여러 CD면 자동 매칭하지 않고 원문을 그대로 넘겨 사람이/Claude가 판단
+    if per_track and not all(t["description"] for t in tracks):
+        # 일부 곡만 매칭됐으면(여러 CD 번호 겹침, 제목 표기 차이 등) 원문도 같이 넘겨 직접 확인하게 한다
         out["track_list_raw"] = desc[len(intro):].strip()
 
     os.makedirs(CACHE_DIR, exist_ok=True)
