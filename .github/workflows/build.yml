@@ -1,0 +1,51 @@
+name: Validate CSV & build graph
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "songs_tagged.csv"
+      - "make_graph.py"
+      - "prompt.txt"
+      - "validate.py"
+      - ".github/workflows/build.yml"
+  workflow_dispatch:   # Actions 탭에서 수동 실행 가능
+
+permissions:
+  contents: write
+
+concurrency:
+  group: build-graph
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install dependencies
+        run: pip install pandas
+
+      - name: Validate songs_tagged.csv
+        run: python validate.py
+
+      - name: Generate index.html
+        run: python make_graph.py
+
+      - name: Commit index.html if changed
+        run: |
+          if git diff --quiet -- index.html; then
+            echo "index.html 변경 없음"
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add index.html
+          git commit -m "Regenerate index.html (auto)"
+          git pull --rebase origin main
+          git push origin HEAD:main
