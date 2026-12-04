@@ -31,6 +31,7 @@ ARTIST_COLORS = {
     "RESCENE (리센느)": "#7C4DFF",     # 새로 추가 (인디고 바이올렛)
     "Red Velvet (레드벨벳)": "#B71C4A", # 새로 추가 (딥 크림슨)
     "BOYNEXTDOOR": "#1E90FF",
+    "엔하이픈 (ENHYPEN)": "#C9A66B",   # 새로 추가 (앤틱 골드)
 }
 
 DEFAULT_COLOR = "#AAAAAA"
@@ -158,6 +159,9 @@ GENRE_FAMILY = {
     "neo soul": "hip_hop_rb",
     "urban r&b": "hip_hop_rb",
     "swing": "disco_funk",
+
+    # ── 신규 곡 반영 추가분 (5차: ENHYPEN) ──
+    "industrial": "electronic_dance",   # 인더스트리얼 테크노 (Checkmate, main은 techno)
     "tropical house": "electronic_dance",
 }
 
